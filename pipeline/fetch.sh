@@ -23,6 +23,11 @@ for r in af ar as au eu gr na sa si; do
 done
 # water level of the largest lakes: NASA GSFC Global Water Monitor (G-REALM), 10-day series
 get https://earth.gsfc.nasa.gov/gwm/zip/lake.10.tar.gz gwm/lake.10.tar.gz
+# river gauges: Caravan v1.5 (Zenodo 14673536, 22 GB, md5 32e6b79f5fa52611ee9e13b0c36c31c7) and GRDC-Caravan v0.6
+# (Zenodo 15349031, 8.8 GB, md5 2689c2bff8807f53c3de127827a3cd16). Zenodo serves one connection at ~1 MB/s; a segmented
+# downloader (aria2c -x12) is about 50 times faster.
+get https://zenodo.org/api/records/14673536/files/Caravan-csv.tar.xz/content caravan/Caravan-csv.tar.xz
+get https://zenodo.org/api/records/15349031/files/GRDC_Caravan_extension_csv.zip/content caravan/GRDC_Caravan_extension_csv.zip
 echo "$(date -Is) ALL DONE"
 echo "Not fetched here: GloLakes v1.1 (doi:10.25914/K8ZF-6G46): put the two Global_Lake_Absolute_Storage_*.nc files from"
 echo "the NCI catalogue that DOI leads to in raw/glolakes/. Natural Earth marine polygons are fetched by pipeline/seas.py."

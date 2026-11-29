@@ -101,6 +101,32 @@ A lake also answers to up to 4 names of the lake its item is part of (P361), or 
 polygon (its point now on dry bed, like the Aral Sea's) whose point lies within 0.5 degrees and whose English name
 shares a word with it. Search folds accents and every apostrophe (Issiqkoʻl = Issiqko'l).
 
+## River gauges (`build_gauges.py`, `src/gauges.ts`)
+
+Daily streamflow from Caravan v1.5 (Kratzert et al. 2023; CAMELS US, GB, AUS, BR, CL and HYSETS) and GRDC-Caravan v0.6
+(Färber et al. 2025), read straight from the archives. Left out for their licence terms (derived yearly means and model
+ratios must stay reusable under CC BY): LamaH-CE (CC BY-SA 4.0) and the GRDC stations of Brazil (CC BY-ND), the Czech
+Republic (CC BY-NC-ND) and Belgium (non-commercial); a station in two collections (same place within 0.01 degree,
+area within 5 %) is kept once, from GRDC. Flow in mm/day over the catchment is turned into m³/s (× area / 86.4);
+a year counts with at least 330 days of data, a gauge with at least 5 such years. Each gauge is placed on the
+HydroRIVERS reach within 0.05 degrees whose drainage area is closest to the gauge's catchment, if within a factor of
+1.25. The model value is RiverATLAS `dis_m3_pyr` (WaterGAP natural mean, 1971–2000), compared with the measured mean
+over 1971–2000 when the gauge has 10 full years in it, else over its whole record (said so in the panel, and left out
+of the statistics). WaterGAP was calibrated against measured flow at about 1,300 GRDC gauges (Müller Schmied et al.
+2014), so agreement at those is partly by construction; the panel says so.
+
+## Background (`src/basemap.ts`)
+
+NASA Blue Marble to zoom 8 fades into Sentinel-2 cloudless 2016 (EOX, 10 m) between zoom 6 and 8. Relief is a
+hillshade of Terrain Tiles on AWS (Terrarium encoding), which also carry the optional 3D surface (exaggeration 1.5).
+Borders (admin level 2, and 4 from zoom 5) and town names come from OpenFreeMap vector tiles. All are fetched from the
+providers' servers by the browser; none needs a key.
+
+## Guided tour (`src/tour.ts`, `src/tour-chapters.ts`)
+
+Twelve stops, loaded only when started (`#tour=N` opens stop N). The numbers in its text are checked against
+`public/data/stats.json` and the build outputs in `test/tour.test.ts`.
+
 ## Catchments (`build_basins.py`)
 
 HydroBASINS v1c level 8: the unit holding a lake's pour point (or a river's outlet, nearest within 0.05 degrees) and

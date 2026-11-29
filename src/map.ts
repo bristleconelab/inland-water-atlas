@@ -7,6 +7,7 @@ import { PMTiles, Protocol } from 'pmtiles';
 import { ChunkedSource, type ChunkedArchive } from './chunked';
 import { TIERS, type LakeProps } from './lake';
 import type { Reach } from './river';
+import { BASE_SOURCES, PLACE_LAYER, UNDER_LAYERS } from './basemap';
 
 maplibregl.setWorkerUrl(workerUrl);
 const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg';
@@ -40,16 +41,19 @@ export async function createMap(container: HTMLElement): Promise<maplibregl.Map>
     projection: { type: 'globe' },
     sky: { 'sky-color': '#0c1a24', 'horizon-color': '#24485a', 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.9, 5, 0.5, 7, 0] },
     sources: {
-      earth: { type: 'raster', tiles: [GIBS], tileSize: 256, maxzoom: 8, attribution: 'Imagery: NASA Blue Marble via <a href="https://earthdata.nasa.gov/gibs">GIBS</a>' },
-      atlas: { type: 'vector', url: `pmtiles://${archive.base}`, promoteId: { lakes: 'id' }, attribution: 'Lakes: HydroLAKES, 3D-LAKES, Wikidata; rivers: HydroRIVERS, SWORD (names © OpenStreetMap contributors)' },
+      earth: { type: 'raster', tiles: [GIBS], tileSize: 256, maxzoom: 8, attribution: 'NASA Blue Marble (<a href="https://earthdata.nasa.gov/gibs">GIBS</a>)' },
+      atlas: { type: 'vector', url: `pmtiles://${archive.base}`, promoteId: { lakes: 'id' }, attribution: 'HydroLAKES, 3D-LAKES, HydroRIVERS, SWORD, Wikidata, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> contributors' },
       selected: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       flow: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       basin: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      gauges: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Gauges: Caravan, GRDC-Caravan (CC BY 4.0)' },
+      ...BASE_SOURCES,
     },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#0c1a24' } },
       // darkened and desaturated, so the coloured lakes carry the picture
       { id: 'earth', type: 'raster', source: 'earth', paint: { 'raster-saturation': -0.55, 'raster-brightness-max': 0.62, 'raster-contrast': 0.1 } },
+      ...UNDER_LAYERS, // sharper imagery when zoomed in, relief, borders (src/basemap.ts)
       {
         id: 'rivers', type: 'line', source: 'atlas', 'source-layer': 'rivers', layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
@@ -77,6 +81,9 @@ export async function createMap(container: HTMLElement): Promise<maplibregl.Map>
       // tiles as pink lines across the lake
       { id: 'selected-lake', type: 'line', source: 'atlas', 'source-layer': 'lakes', filter: ['==', ['get', 'id'], -1], paint: { 'line-color': SELECT_COLOR, 'line-width': 3 } },
       { id: 'selected', type: 'line', source: 'selected', paint: { 'line-color': SELECT_COLOR, 'line-width': 3 } },
+      { id: 'gauges', type: 'circle', source: 'gauges', layout: { visibility: 'none' },
+        paint: { 'circle-color': ['get', 'c'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 1.6, 6, 3.5, 10, 6], 'circle-stroke-color': '#0c1a24', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 1, 0.3, 6, 1] } },
+      PLACE_LAYER,
       {
         id: 'river-labels', type: 'symbol', source: 'atlas', 'source-layer': 'rivernames', minzoom: 2,
         layout: {
@@ -96,7 +103,7 @@ export async function createMap(container: HTMLElement): Promise<maplibregl.Map>
       },
     ],
   };
-  const map = new maplibregl.Map({ container, style, center: [60, 35], zoom: 2.2, minZoom: 0.8, maxZoom: 13, attributionControl: { compact: true } });
+  const map = new maplibregl.Map({ container, style, center: [60, 35], zoom: 2.2, minZoom: 0.8, maxZoom: 14, maxPitch: 75, attributionControl: { compact: true } });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
   await new Promise<void>((res) => map.once('load', () => res()));
   return map;

@@ -9,6 +9,8 @@ import { levelChart, levelSummary, riverEnd, riverFacts, riverLines, riverRecord
 import { pettitt, stepWords, trend, trendWords } from './trend';
 import { EXTRA_VERSION, indices, lakeLimno, limnoWords } from './limno';
 import { damWords, profileChart, riverProfile } from './profile';
+import { setBackground, setPlaces, setTerrain3D, type Background } from './basemap';
+import { gaugeChart, gaugeFeatures, gaugeIndex, gaugeRecord, gaugeWords, SOURCES, type GaugeIndex } from './gauges';
 import { errorColor, lakeShape, modelCurve, modelError, observed, shapeChart, shapeWords } from './shape';
 import { download, scientist, tableHTML, toCSV, type Row } from './sci';
 import { basinOf, basinRings, basinWords, type Basin } from './basin';
@@ -29,6 +31,8 @@ async function start() {
   map = await createMap($('#map'));
   map.on('click', (e) => {
     const at: [number, number] = [e.lngLat.lng, e.lngLat.lat];
+    const g = map.getLayoutProperty('gauges', 'visibility') === 'visible' ? map.queryRenderedFeatures([[e.point.x - 5, e.point.y - 5], [e.point.x + 5, e.point.y + 5]], { layers: ['gauges'] })[0] : undefined;
+    if (g) return showGauge(String(g.properties.g), Number(g.properties.i));
     const hit = lakeAt(map, e.point);
     if (hit) return showLake(hit, at);
     const reach = map.getLayoutProperty('rivers', 'visibility') === 'none' ? null : riverAt(map, e.point);
@@ -36,7 +40,8 @@ async function start() {
   });
   map.on('mousemove', (e) => {
     const rivers = map.getLayoutProperty('rivers', 'visibility') !== 'none';
-    const on = map.queryRenderedFeatures(e.point, { layers: ['lakes'] }).length || (rivers && riverAt(map, e.point, 4));
+    const gauges = map.getLayoutProperty('gauges', 'visibility') === 'visible';
+    const on = map.queryRenderedFeatures(e.point, { layers: gauges ? ['lakes', 'gauges'] : ['lakes'] }).length || (rivers && riverAt(map, e.point, 4));
     map.getCanvas().style.cursor = on ? 'pointer' : '';
   });
   applyHash();
@@ -124,6 +129,62 @@ $<HTMLInputElement>('#sci-on').checked = scientist.on;
 $<HTMLInputElement>('#sci-on').addEventListener('change', (e) => {
   scientist.on = (e.target as HTMLInputElement).checked;
   if (!panel.hidden) applyHash(); // reopen what is shown, now with (or without) the numbers
+});
+// ---------- river gauges (src/gauges.ts) ----------
+let gix: GaugeIndex | null = null;
+async function showGauges(on: boolean) {
+  if (!map) return;
+  if (on && !gix) {
+    gix = await gaugeIndex(TILES);
+    if (gix) (map.getSource('gauges') as GeoJSONSource).setData(gaugeFeatures(gix));
+  }
+  map.setLayoutProperty('gauges', 'visibility', on ? 'visible' : 'none');
+}
+$<HTMLInputElement>('#gauges-on').addEventListener('change', (e) => showGauges((e.target as HTMLInputElement).checked));
+async function showGauge(gid: string, i: number) {
+  hint.hidden = true;
+  setFlow(null); setSelected([]); setBasin(null);
+  const token = ++shown;
+  body.replaceChildren();
+  const badge = el('p', 'badge', 'River gauge'); badge.style.background = '#ff9f1c';
+  body.append(badge, el('h2', '', 'Gauge'));
+  panel.hidden = false;
+  history.replaceState(null, '', `#gauge=${encodeURIComponent(gid)}@${i}`);
+  const g = await gaugeRecord(TILES, gid, i);
+  if (token !== shown || !g) return;
+  body.querySelector('h2')!.textContent = g.n || `Gauge ${gid}`;
+  body.append(el('p', 'meta', [g.c, `${fmt(g.a)} km² upstream`, `${g.y0}–${g.y0 + g.v.length - 1}`].filter(Boolean).join(', ')));
+  const [first, ...rest] = gaugeWords(g);
+  body.append(el('p', 'verdict', first));
+  for (const line of rest) body.append(el('p', '', line));
+  const box = el('section', 'more');
+  box.append(el('h3', '', 'Flow by year'));
+  const chart = el('div', 'spark'); chart.innerHTML = gaugeChart(g); // numbers only (src/gauges.ts)
+  const axis = el('div', 'spark-axis'); axis.append(el('span', '', String(g.y0)), el('span', '', String(g.y0 + g.v.length - 1)));
+  box.append(chart, axis, el('p', 'fine', `Yearly mean of the daily flow measured at this gauge (years with at least 330 days of data)${g.qmod != null ? '; dashed: the model' : ''}. Source: ${SOURCES[g.src] ?? g.src}, in Caravan (Kratzert et al. 2023), CC BY 4.0.`));
+  if (scientist.on) {
+    const rows: Row[] = [['Gauge id', gid, 'Caravan'], ['Collection', SOURCES[g.src] ?? g.src, 'Caravan'], ['Catchment area (km²)', g.a, 'Caravan'],
+      ['Measured mean flow (m³/s)', g.qm, `${g.win[0]}–${g.win[1]}`], ['Modelled mean flow (m³/s)', g.qmod, 'RiverATLAS dis_m3_pyr (WaterGAP, 1971–2000)'],
+      ['Model / measured', g.qmod != null && g.qm > 0 ? g.qmod / g.qm : null, ''], ['HydroRIVERS reach', g.reach, 'drainage area within a factor of 1.25'],
+      ['Reach drainage area (km²)', g.up, 'HydroRIVERS'], ['Degree of regulation (%)', g.dor, 'RiverATLAS dor_pc_pva'], ['Irrigated share upstream (%)', g.ire, 'RiverATLAS ire_pc_use']];
+    const t = el('div', 'sci-wrap'); t.innerHTML = tableHTML(rows); // escaped (src/sci.ts)
+    const b = el('button', 'btn-small', 'Flow by year (CSV)');
+    b.addEventListener('click', () => download(`gauge-${gid}.csv`, toCSV(['year', 'mean_flow_m3s'], g.v.map((v, k) => [g.y0 + k, v ?? '']))));
+    const r = el('p', 'btns'); r.append(b);
+    box.append(el('h3', '', 'The numbers'), t, r);
+  }
+  body.append(box);
+  if (g.qmod != null) body.append(el('p', 'fine', 'The model was calibrated against measured flow at about 1,300 GRDC gauges (Müller Schmied et al. 2014), some of them among these, so close agreement is partly by construction. Where it is far too high, dams and irrigation, which it leaves out, are the usual reason.'));
+}
+
+// ---------- background (src/basemap.ts) ----------
+$<HTMLSelectElement>('#background').addEventListener('change', (e) => { if (map) setBackground(map, (e.target as HTMLSelectElement).value as Background); });
+$<HTMLInputElement>('#places-on').addEventListener('change', (e) => { if (map) setPlaces(map, (e.target as HTMLInputElement).checked); });
+$<HTMLInputElement>('#terrain-on').addEventListener('change', (e) => {
+  if (!map) return;
+  const on = (e.target as HTMLInputElement).checked;
+  if (on && $<HTMLSelectElement>('#background').value === 'satellite') { $<HTMLSelectElement>('#background').value = 'satrelief'; setBackground(map, 'satrelief'); }
+  setTerrain3D(map, on);
 });
 $<HTMLInputElement>('#rivers-on').addEventListener('change', (e) => {
   const v = (e.target as HTMLInputElement).checked ? 'visible' : 'none';
@@ -492,10 +553,13 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.h
 
 /** Fly to a lake and open it once its tiles are on screen. A small lake may be left out of the tiles at that zoom:
  *  then zoom in and look again, twice, before saying so. */
+let goGen = 0; // a newer flight (or the tour moving on) cancels the panel an older one would open
 function goToLake(id: number, lon: number, lat: number, zoom: number, tries = 0) {
+  const gen = tries ? goGen : ++goGen;
   const phone = matchMedia('(max-width: 760px)').matches; // the panel covers the bottom 60 % on phones
   map.flyTo({ center: [lon, lat], zoom, duration: 1600, essential: true, padding: phone ? { top: 0, left: 0, right: 0, bottom: innerHeight * 0.55 } : { top: 0, left: 0, bottom: 0, right: 400 } });
   map.once('idle', () => {
+    if (gen !== goGen) return;
     const f = map.querySourceFeatures('atlas', { sourceLayer: 'lakes', filter: ['==', ['get', 'id'], id] });
     if (f.length) return showLake(f[0].properties as unknown as LakeProps, [lon, lat]);
     if (tries < 2 && zoom < 13) return goToLake(id, lon, lat, Math.min(13, zoom + 2), tries + 1);
@@ -503,7 +567,24 @@ function goToLake(id: number, lon: number, lat: number, zoom: number, tries = 0)
     hint.textContent = 'That lake did not load here. Zoom in a little and click it.';
   });
 }
+// ---------- guided tour (src/tour.ts, loaded on demand) ----------
+const tourHost = {
+  setMode: (m: Mode) => { $<HTMLSelectElement>('#mode').value = m; setMode(m); },
+  setGauges: (on: boolean) => { $<HTMLInputElement>('#gauges-on').checked = on; showGauges(on); },
+  fly: (center: [number, number], zoom: number) => map.flyTo({ center, zoom, pitch: 0, bearing: 0, duration: 2200, essential: true }),
+  openLake: (id: number, lon: number, lat: number, zoom: number) => goToLake(id, lon, lat, zoom),
+  openRiver: (id: number) => { openRiver(id, null, true); },
+  openReach: (id: number, lon: number, lat: number, zoom: number) => goToReach(id, lon, lat, zoom),
+  closePanel: () => { goGen++; if (!panel.hidden) closePanel(); },
+};
+const startTour = (at = 0) => import('./tour').then((t) => t.startTour(tourHost, at));
+$('#tour-open').addEventListener('click', () => startTour(0));
+
 function applyHash() {
+  const gm = /gauge=([^@&]+)@(\d+)/.exec(location.hash);
+  if (gm) { $<HTMLInputElement>('#gauges-on').checked = true; showGauges(true); showGauge(decodeURIComponent(gm[1]), Number(gm[2])); return; }
+  const t = /tour=(\d+)/.exec(location.hash);
+  if (t) { startTour(Number(t[1]) - 1); return; }
   const m = /lake=(\d+)@(-?[\d.]+),(-?[\d.]+)(?:,([\d.]+))?/.exec(location.hash);
   if (m) return goToLake(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4] ?? 9));
   const rv = /river=(\d+)@(-?[\d.]+),(-?[\d.]+)(?:,([\d.]+))?/.exec(location.hash);
@@ -513,8 +594,10 @@ function applyHash() {
 }
 /** Fly to a clicked river reach (from a shared link) and open it once its tiles are on screen. */
 function goToReach(id: number, lon: number, lat: number, zoom: number) {
+  const gen = ++goGen;
   map.jumpTo({ center: [lon, lat], zoom });
   map.once('idle', () => {
+    if (gen !== goGen) return;
     const f = map.querySourceFeatures('atlas', { sourceLayer: 'rivers', filter: ['==', ['get', 'id'], id] });
     if (f.length) showReach(f[0].properties as unknown as Reach, [lon, lat]);
   });

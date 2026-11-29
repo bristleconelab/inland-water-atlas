@@ -28,6 +28,10 @@ measured, seen from space, or only guessed by a model. For two thirds of them, o
 - **Click any river:** its name, length and flow, the sea it reaches, its profile from source to end with the lakes and
   reservoirs on it, how much of its yearly flow dams can hold, and every water level the SWOT satellite has measured
   on it since 2023.
+- **River gauges:** 15,111 gauges with their yearly flow, each checked against the modelled flow the map shows
+  (within a factor of two at 83 % of them; too high at 72 % where a tenth of the land upstream is irrigated).
+- **Look around:** Sentinel-2 imagery, relief, borders and towns, mountains in 3D, and a guided tour of what the
+  atlas shows.
 - **Colour the map by** how the depth is known, how wrong the depth model is, which lakes are drying or filling,
   natural lakes against reservoirs, or lakes with no way to the sea.
 - **More:** residence time and lake-shape numbers, step changes in a lake's water, up to four lakes on one chart,

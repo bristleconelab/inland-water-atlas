@@ -88,6 +88,7 @@
       <li><label><input type="checkbox" data-tier="2" checked><span class="sw t2"></span><span><b>Seen from space</b> <span class="cnt" id="c2"></span><br><span class="fine">satellites saw the water level move</span></span></label></li>
       <li><label><input type="checkbox" data-tier="1" checked><span class="sw t1"></span><span><b>Model only</b> <span class="cnt" id="c1"></span><br><span class="fine">depth is a statistical estimate</span></span></label></li>
       <li><label><input type="checkbox" id="rivers-on" checked><span class="sw riv"></span><span>Rivers</span></label></li>
+      <li><label><input type="checkbox" id="gauges-on"><span class="sw gauge"></span><span><b>River gauges</b><br><span class="fine">where flow is measured: the colour is how far the model is</span></span></label></li>
     </ul>
     <div class="mode-row"><label for="mode">Colour lakes by</label>
       <select id="mode">
@@ -98,9 +99,16 @@
         <option value="endo">No way to the sea</option>
       </select></div>
     <ul id="mode-legend" class="legend" hidden></ul>
+    <div class="mode-row"><label for="background">Background</label>
+      <select id="background">
+        <option value="satellite">Satellite</option>
+        <option value="satrelief">Satellite and relief</option>
+        <option value="relief">Relief only</option>
+      </select></div>
+    <div class="toggles"><label><input type="checkbox" id="places-on" checked> Borders and places</label><label><input type="checkbox" id="terrain-on"> Mountains in 3D</label></div>
     <label class="sci-toggle"><input type="checkbox" id="sci-on"> Show the numbers, with sources and downloads</label>
     <p id="error-note" class="fine" hidden></p>
-    <button id="about-open" class="link">How this map was made</button>
+    <p class="key-links"><button id="tour-open" class="btn-small">Take the tour</button> <button id="about-open" class="link">How this map was made</button></p>
   </section>
 
   <aside id="panel" hidden aria-live="polite">
@@ -143,6 +151,10 @@
       <li>River water level at a point: every good pass of the SWOT satellite (NASA and CNES), heights above the EGM2008 geoid, from <a href="https://podaac.github.io/hydrocron/">PO.DAAC Hydrocron</a>, fetched when you click.</li>
       <li>Names in other languages (search Orol, Байкал, Chorvoq…) and Wikidata items: <a href="https://www.wikidata.org">Wikidata</a> (CC0).</li>
       <li>Background: NASA Blue Marble through <a href="https://earthdata.nasa.gov/gibs">GIBS</a> (public domain).</li>
+      <li>River gauges: measured daily flow from <a href="https://doi.org/10.5281/zenodo.14673536">Caravan</a> (Kratzert et al. 2023; CAMELS US, GB, AUS, BR, CL, HYSETS) and <a href="https://doi.org/10.5281/zenodo.15349031">GRDC-Caravan</a> (Färber et al. 2025, the Global Runoff Data Centre and its national providers), CC BY 4.0; CAMELS-GB under the Open Government Licence, containing data supplied by the Natural Environment Research Council.</li>
+      <li>Sharper imagery when zoomed in: <a href="https://s2maps.eu">Sentinel-2 cloudless 2016</a> by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2016 and 2017 (CC BY 4.0).</li>
+      <li>Relief and 3D mountains: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a>: 3DEP, SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 courtesy of NOAA, and other sources listed by <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen</a>.</li>
+      <li>Borders and places: <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL).</li>
     </ul>
     <h3>What to keep in mind</h3>
     <p>A Wikidata depth can be wrong or can belong to a nearby water body; each lake links to its item so it can be checked and corrected there. Satellite and model depths are averages over the lake, not soundings. River paths follow the mapped river network, so a lake that rarely overflows is still drawn as draining into the nearest river. GloLakes leaves out the very largest lakes, and its volumes are best read as ups and downs rather than exact amounts. River names exist only for rivers about 30 m wide or more, and a few rivers are still split or carry a tributary's name on a stretch. River flows are model averages, not gauge readings, and they do not take out what dams and irrigation use. Everything here is shared as is, to be checked against its sources before it is relied on.</p>

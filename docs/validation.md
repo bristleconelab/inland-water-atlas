@@ -1,6 +1,6 @@
 # Validation
 
-What was checked, against what, and what came out. Figures are from the build of 2026-11-26 (tiles
+What was checked, against what, and what came out. Figures are from the build of 2026-11-26 (gauges: 2026-11-29; tiles
 `lakes-atlas-v5`, records version 2026-11-26c).
 
 ## River lengths against Wikidata
@@ -114,6 +114,30 @@ Degree of regulation at the end: Syr Darya 312 %, Nile 281 %, Volga 77 %, Amu Da
 
 Lakes with a published depth or volume are 1.0 % of all lakes, 57.8 % of the lake area and 94.6 % of the water
 volume in HydroLAKES (91.0 % without the Caspian).
+
+## Modelled river flow against gauges
+
+The flow shown for every river is WaterGAP's natural mean for 1971–2000 (RiverATLAS `dis_m3_pyr`). Of 15,111 gauges
+from GRDC-Caravan and Caravan (five years or more of daily flow), 13,536 sit on a HydroRIVERS reach with a drainage
+area within a factor of 1.25; 9,091 of those have 10 full years in 1971–2000 and are compared over that period
+(`v2/gauge_stats.json`). Ratio = model / measured.
+
+| Gauges | n | Median ratio | Within 25 % | Within a factor of 2 | Model too high |
+|---|---:|---:|---:|---:|---:|
+| All | 9,091 | 1.02 | 47 % | 83 % | 53 % |
+| Dams upstream hold < 2 % of a year's flow | 7,467 | 1.01 | 45 % | 83 % | 51 % |
+| 2–10 % | 425 | 1.03 | 69 % | 94 % | 61 % |
+| 10–50 % | 633 | 1.06 | 57 % | 84 % | 64 % |
+| ≥ 50 % | 566 | 1.12 | 46 % | 78 % | 69 % |
+| Irrigated share of the land upstream < 1 % | 5,836 | 0.99 | 49 % | 85 % | 49 % |
+| 1–10 % | 2,911 | 1.08 | 44 % | 81 % | 60 % |
+| ≥ 10 % | 344 | 1.31 | 31 % | 70 % | 72 % |
+
+Without dams or irrigation the model has no bias in the median; it is a natural flow, so where water is stored,
+evaporated from reservoirs or put on fields it is too high, most of all under irrigation. By collection the median
+ratio runs from 0.73 (CAMELS-CL, Chile) to 1.24 (CAMELS-GB) and 1.13 (CAMELS-AUS). WaterGAP was calibrated at about
+1,300 GRDC gauges (Müller Schmied et al. 2014), so part of the agreement there is by construction. 34 gauges sit on
+reaches where the model has no flow at all; they count as far too low.
 
 ## Data-quality checks
 

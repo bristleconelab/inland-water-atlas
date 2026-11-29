@@ -119,3 +119,21 @@ def test_search_indexes_are_aligned():
         n = len(ix["n"])
         assert all(len(ix[c]) == n for c in cols), f
         assert all(0 <= int(i) < n and name for i, name in ix.get("o", {}).items()), f
+
+
+def test_gauges_are_aligned_and_physical():
+    """Every gauge on the map has a record; no country whose licence forbids derivatives; flows are positive."""
+    g = json.loads((DATA / "gauges.json").read_text())
+    n = len(g["id"])
+    assert n > 4_000 and all(len(g[k]) == n for k in ("x", "y", "r", "y0", "y1"))
+    recs = shards("gauge")
+    assert set(g["id"]) == set(recs)
+    assert not any(r["src"] == "grdc" and r["c"] in ("Brazil", "Czech Republic", "Belgium") for r in recs.values())
+    for gid, r in list(recs.items())[::37]:
+        assert r["qm"] > 0 or all(v in (None, 0) for v in r["v"]), gid
+        assert all(v is None or v >= 0 for v in r["v"]), gid
+        assert r["win"][0] <= r["win"][1], gid
+    assert all(x is None or x >= 0 for x in g["r"])
+    assert sum(x == 0 for x in g["r"]) < 0.01 * n  # a model flow of 0 happens on a few small reaches, never often
+    st = json.loads((DATA / "gauge_stats.json").read_text())
+    assert st["gauges"] == n and st["compared1971_2000"]["n"] == sum(v["n"] for v in st["byDOR"].values())
